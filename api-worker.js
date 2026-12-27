@@ -35,6 +35,144 @@ var API_INDEX = {
 var memCache = new Map();
 var clientHits = new Map(); // best-effort limit per IP, per worker isolate
 
+/* ---------- Discord alerts for critical events (secret DISCORD_WEBHOOK) ---------- */
+
+var alertLast = new Map();
+var blockEvents = [];
+var BLOCK_WINDOW_MS = 60 * 1000;
+var BLOCK_ALERT_COUNT = 25;
+var BLOCK_ALERT_IPS = 5;
+var BLOCK_ALERT_COOLDOWN_MS = 10 * 60 * 1000;
+var ALERT_COOLDOWN_MS = 5 * 60 * 1000;
+var GITHUB_ALERT_COOLDOWN_MS = 15 * 60 * 1000;
+var ALERT_COLOR_RED = 15158332;
+var ALERT_COLOR_ORANGE = 15105570;
+
+function clip(value, max) {
+  var s = String(value == null ? '' : value).replace(/[\r\n\t]+/g, ' ').replace(/`/g, "'").replace(/@/g, 'at').trim();
+  if (s.length > max) s = s.slice(0, max - 1) + '…';
+  return s || '-';
+}
+
+function maskIp(ip) {
+  if (!ip) return 'unknown';
+  if (ip.indexOf(':') !== -1) {
+    var groups = ip.split(':');
+    return groups.slice(0, 4).join(':') + ':…';
+  }
+  var parts = ip.split('.');
+  if (parts.length === 4) return parts[0] + '.' + parts[1] + '.' + parts[2] + '.x';
+  return ip;
+}
+
+// Sends one embed to the Discord webhook. Best effort: failures never change the response.
+// A cooldown per alert key stops a flood of messages from a flood of requests.
+function sendAlert(env, ctx, key, cooldownMs, alert) {
+  if (!env || typeof env.DISCORD_WEBHOOK !== 'string' || !env.DISCORD_WEBHOOK) return;
+  var now = Date.now();
+  var last = alertLast.get(key) || 0;
+  if (now - last < cooldownMs) return;
+  alertLast.set(key, now);
+  if (alertLast.size > 300) {
+    alertLast.forEach(function (t, k) {
+      if (now - t > 24 * 60 * 60 * 1000) alertLast.delete(k);
+    });
+  }
+  var payload = {
+    username: 'gh//stat alerts',
+    allowed_mentions: { parse: [] },
+    embeds: [{
+      title: clip(alert.title, 200),
+      description: clip(alert.description || '', 800),
+      color: alert.color || ALERT_COLOR_RED,
+      fields: alert.fields || [],
+      timestamp: new Date(now).toISOString(),
+      footer: { text: 'gh//stat · ghstat.freebuff.site' }
+    }]
+  };
+  var p = fetch(env.DISCORD_WEBHOOK, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'User-Agent': 'ghstat-alerts' },
+    body: JSON.stringify(payload)
+  }).then(function (r) { return r.text(); }).catch(function () {});
+  if (ctx && typeof ctx.waitUntil === 'function') {
+    ctx.waitUntil(p);
+    return;
+  }
+  return p;
+}
+
+// Called on every 429 from our own limits. A single block is one noisy visitor.
+// Many blocks from many IPs in one minute is a flood, and sends a DDoS alert.
+function noteBlocked(env, ctx, bucket, ip, path) {
+  var now = Date.now();
+  blockEvents.push({ t: now, ip: ip || 'unknown' });
+  while (blockEvents.length && now - blockEvents[0].t > BLOCK_WINDOW_MS) blockEvents.shift();
+  if (blockEvents.length > 2000) blockEvents.splice(0, blockEvents.length - 2000);
+  var count = blockEvents.length;
+  var ips = new Set();
+  for (var i = 0; i < count; i++) ips.add(blockEvents[i].ip);
+
+  if (count >= BLOCK_ALERT_COUNT && ips.size >= BLOCK_ALERT_IPS) {
+    var sample = [];
+    for (var j = 0; j < count && sample.length < 5; j++) {
+      var masked = maskIp(blockEvents[j].ip);
+      if (sample.indexOf(masked) === -1) sample.push(masked);
+    }
+    sendAlert(env, ctx, 'flood', ALERT_COOLDOWN_MS, {
+      title: 'Possible DDoS or traffic flood detected',
+      description: count + ' requests were blocked by rate limits in the last 60 seconds, from ' + ips.size + ' IP addresses. Rate limits are holding. Check Cloudflare if this continues.',
+      color: ALERT_COLOR_RED,
+      fields: [
+        { name: 'Blocked requests (60s)', value: String(count), inline: true },
+        { name: 'IP addresses (60s)', value: String(ips.size), inline: true },
+        { name: 'Sample IPs (masked)', value: sample.join(', ') || 'unknown', inline: false }
+      ]
+    });
+    return;
+  }
+
+  sendAlert(env, ctx, 'blocked', BLOCK_ALERT_COOLDOWN_MS, {
+    title: 'Request blocked by rate limit',
+    description: 'One IP address hit a rate limit. One blocked visitor is normal. A burst of these means a script or a flood.',
+    color: ALERT_COLOR_ORANGE,
+    fields: [
+      { name: 'IP (masked)', value: maskIp(ip), inline: true },
+      { name: 'Route', value: bucket === API_BUCKET ? 'API' : 'Site', inline: true },
+      { name: 'Path', value: clip(path || '/', 200), inline: false }
+    ]
+  });
+}
+
+function suspiciousReason(request, url) {
+  var p = url.pathname;
+  var low = p.toLowerCase();
+  if (p.length > 300) return 'Very long path';
+  if (low.indexOf('..') !== -1 || low.indexOf('%2e%2e') !== -1 || low.indexOf('\\') !== -1 || low.indexOf('%5c') !== -1 || low.indexOf('%00') !== -1) {
+    return 'Path traversal pattern';
+  }
+  if (request.method !== 'GET' && request.method !== 'HEAD' && request.method !== 'OPTIONS' && request.method !== 'POST') {
+    return 'Unusual method ' + request.method;
+  }
+  var isApi = p === '/api' || p.startsWith('/api/');
+  if (request.method === 'POST' && !isApi) return 'POST to a static page';
+  return '';
+}
+
+function noteSuspicious(env, ctx, request, url, reason) {
+  sendAlert(env, ctx, 'suspicious', ALERT_COOLDOWN_MS, {
+    title: 'Suspicious request detected',
+    description: 'A request matched a suspicious pattern: ' + reason + '. No private data was returned.',
+    color: ALERT_COLOR_ORANGE,
+    fields: [
+      { name: 'Method', value: clip(request.method, 20), inline: true },
+      { name: 'IP (masked)', value: maskIp(request.headers.get('cf-connecting-ip')), inline: true },
+      { name: 'Path', value: clip(url.pathname + (url.search || ''), 300), inline: false },
+      { name: 'User agent', value: clip(request.headers.get('user-agent') || 'unknown', 200), inline: false }
+    ]
+  });
+}
+
 function ApiError(status, code, message, extra, headers) {
   this.name = 'ApiError';
   this.status = status;
@@ -340,7 +478,7 @@ function cacheControlFor(entry) {
 
 /* ---------- request handler ---------- */
 
-function handleApi(request, url, path, env) {
+function handleApi(request, url, path, env, ctx) {
   if (request.method === 'OPTIONS') {
     return new Response(null, {
       status: 204,
@@ -396,6 +534,7 @@ function handleApi(request, url, path, env) {
 
   var wait = clientLimit(request.headers.get('cf-connecting-ip'), API_BUCKET, CLIENT_LIMIT);
   if (wait > 0) {
+    noteBlocked(env, ctx, API_BUCKET, request.headers.get('cf-connecting-ip'), path);
     return errorResponse(request, 429, 'rate_limited', 'Too many API requests from this IP. Slow down and try again shortly.',
       { retryAfterSeconds: wait }, { 'Retry-After': String(wait), 'Cache-Control': 'no-store' });
   }
@@ -414,6 +553,19 @@ function handleApi(request, url, path, env) {
     return computeScore(login, state, token).then(function (payload) {
       var body = JSON.stringify(payload);
       return cacheSet(key, 200, body).then(function () {
+        var q = state.quota;
+        if (q.limit != null && q.remaining != null && q.remaining <= Math.max(5, Math.floor(q.limit * 0.02))) {
+          sendAlert(env, ctx, 'github_quota:' + q.reset, 30 * 60 * 1000, {
+            title: 'GitHub API quota is low',
+            description: 'The server token is close to the GitHub hourly limit. The API keeps working until the limit hits zero, then new scores fail until the reset. Cached scores still work.',
+            color: ALERT_COLOR_ORANGE,
+            fields: [
+              { name: 'Remaining', value: String(q.remaining), inline: true },
+              { name: 'Limit', value: String(q.limit), inline: true },
+              { name: 'Resets at', value: q.reset != null ? new Date(q.reset * 1000).toISOString() : 'unknown', inline: false }
+            ]
+          });
+        }
         var headers = { 'X-Ghstat-Cache': 'MISS', 'Cache-Control': 'public, max-age=' + CACHE_TTL_SECONDS };
         quotaHeaders(headers, state);
         return respond(request, body, 200, headers);
@@ -428,10 +580,42 @@ function handleApi(request, url, path, env) {
             return respond(request, notFound, 404, { 'X-Ghstat-Cache': 'MISS', 'Cache-Control': 'public, max-age=60' });
           });
         }
+        if (err.code === 'rate_limited') {
+          sendAlert(env, ctx, 'github_rate_limited', GITHUB_ALERT_COOLDOWN_MS, {
+            title: 'GitHub rate limit reached',
+            description: 'The API hit a GitHub rate limit. Cached scores still work. New or expired profiles fail until the limit resets.',
+            color: ALERT_COLOR_RED,
+            fields: [
+              { name: 'Retry after', value: String(err.extra.retryAfterSeconds != null ? err.extra.retryAfterSeconds : '?') + ' s', inline: true },
+              { name: 'GitHub remaining', value: String(err.extra.remaining != null ? err.extra.remaining : 'unknown'), inline: true },
+              { name: 'Resets at', value: err.extra.reset || 'unknown', inline: false }
+            ]
+          });
+        } else if (err.code === 'github_auth') {
+          sendAlert(env, ctx, 'github_auth', GITHUB_ALERT_COOLDOWN_MS, {
+            title: 'GitHub refused the server token',
+            description: 'GitHub answered 401 to the GITHUB_TOKEN secret. Check or replace the token in Website → Secrets. Cached scores still work.',
+            color: ALERT_COLOR_RED,
+            fields: [ { name: 'Code', value: err.code, inline: true } ]
+          });
+        } else if (err.code === 'github_error' || err.code === 'github_unreachable') {
+          sendAlert(env, ctx, 'github_error', GITHUB_ALERT_COOLDOWN_MS, {
+            title: 'GitHub request failed',
+            description: err.message,
+            color: ALERT_COLOR_ORANGE,
+            fields: [ { name: 'Code', value: err.code, inline: true } ]
+          });
+        }
         var headers = { 'Cache-Control': 'no-store', 'X-Ghstat-Cache': 'MISS' };
         quotaHeaders(headers, state);
         return errorResponse(request, err.status, err.code, err.message, err.extra, Object.assign(headers, err.headers));
       }
+      sendAlert(env, ctx, 'worker_error', ALERT_COOLDOWN_MS, {
+        title: 'Worker error',
+        description: 'An unexpected error happened while computing a score. The visitor got a 500 error. Check the worker.',
+        color: ALERT_COLOR_RED,
+        fields: [ { name: 'Login', value: clip(login, 60), inline: true } ]
+      });
       return errorResponse(request, 500, 'server_error', 'Something went wrong. Try again in a moment.', null,
         { 'Cache-Control': 'no-store' });
     });
@@ -439,16 +623,19 @@ function handleApi(request, url, path, env) {
 }
 
 export default {
-  fetch: function (request, env) {
+  fetch: function (request, env, ctx) {
     var url = new URL(request.url);
     var path = url.pathname;
+    var suspicious = suspiciousReason(request, url);
+    if (suspicious) noteSuspicious(env, ctx, request, url, suspicious);
     if (path === '/api' || path.startsWith('/api/')) {
-      return handleApi(request, url, path, env);
+      return handleApi(request, url, path, env, ctx);
     }
     // Flood guard for the site pages and files. One normal page view needs about 4 to 6 files.
     var ip = request.headers.get('cf-connecting-ip');
     var siteWait = clientLimit(ip, SITE_BUCKET, SITE_LIMIT);
     if (siteWait > 0) {
+      noteBlocked(env, ctx, SITE_BUCKET, ip, path);
       return new Response('Too many requests from this IP. Slow down and try again shortly.\n', {
         status: 429,
         headers: {
