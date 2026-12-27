@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gh//stat — GitHub profile analyzer + benchmark</title>
+  <meta name="description" content="Search any GitHub user or organization. See profile stats, repositories, languages, one year of contributions, and a benchmark grade. No API key. No sign-in.">
+  <meta name="theme-color" content="#060a09">
+  <link rel="canonical" href="https://ghstat.freebuff.site/">
+  <meta name="google-site-verification" content="bTA8E45ccxmybsiEtPIMIw7vSbR1tKRL37FNmPhA5zU">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="gh//stat">
+  <meta property="og:url" content="https://ghstat.freebuff.site/">
+  <meta property="og:title" content="gh//stat — GitHub profile analyzer + benchmark">
+  <meta property="og:description" content="Search any GitHub user or organization. See profile stats, repositories, languages, one year of contributions, and a benchmark grade. No API key. No sign-in.">
+  <meta property="og:image" content="https://ghstat.freebuff.site/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="gh//stat dark terminal page: Any GitHub profile. Read it. Grade it.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="gh//stat — GitHub profile analyzer + benchmark">
+  <meta name="twitter:description" content="Search any GitHub user or organization. See profile stats, repositories, languages, one year of contributions, and a benchmark grade. No API key. No sign-in.">
+  <meta name="twitter:image" content="https://ghstat.freebuff.site/og-image.png">
+  <meta name="twitter:image:alt" content="gh//stat dark terminal page: Any GitHub profile. Read it. Grade it.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23060a09'/%3E%3Ctext x='32' y='45' font-family='monospace' font-size='40' font-weight='700' text-anchor='middle' fill='%233dffa2'%3E%3E_%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5 6.1 20.6l1.2-6.5L2.5 9.5l6.6-.9L12 2.6z"/></symbol>
+    <symbol id="i-fork" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="6.5" cy="5" r="2.2" fill="currentColor" stroke="none"/><circle cx="17.5" cy="5" r="2.2" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.2" fill="currentColor" stroke="none"/><path d="M6.5 7.4v2.1a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2V7.4M12 11.6v5"/></g></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M10.2 13.8a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1.3 1.3"/><path d="M13.8 10.2a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1.3-1.3"/></g></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></g></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5l8-3v19M12 21h8V9l-8-2M8 8v.01M8 12v.01M8 16v.01M16 12v.01M16 16v.01"/></g></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></g></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></g></symbol>
+  </svg>
+
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="gh stat — back to start"><span class="brand-mark">&gt;_</span> gh<span class="accent">//</span>stat</a>
+    <div class="topbar-meta"><span class="pulse" aria-hidden="true"></span> live · github rest api · no key</div>
+    <div class="quota" id="quota" title="GitHub API requests left for this IP. Without a key, GitHub allows 60 requests per hour.">
+      <span class="quota-label">api quota</span>
+      <span class="quota-bar" aria-hidden="true"><i id="quotaFill"></i></span>
+      <span class="quota-text" id="quotaText">-- / 60</span>
+      <span class="quota-reset" id="quotaReset">per hour</span>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <p class="kicker">// github profile analyzer + benchmark</p>
+      <h1>Any GitHub profile.<br><span class="hl">Read it. Grade it.</span></h1>
+      <p class="lede">Type a username or an organization. The site loads profile basics, followers, repositories, languages, and one year of contributions from GitHub. Then it gives the account a benchmark grade, from A+ to F. No API key. No sign-in.</p>
+    </section>
+
+    <form class="search" id="searchForm" role="search" novalidate>
+      <label class="prompt" for="q">visitor@ghstat:~$</label>
+      <input id="q" name="q" type="text" inputmode="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="search user or org — try torvalds" aria-describedby="searchHint" maxlength="120">
+      <button type="submit" id="benchBtn">bench<span class="btn-key">↵</span></button>
+    </form>
+    <div class="search-foot">
+      <span class="hint" id="searchHint">Enter a handle, an @handle, or a profile URL.</span>
+      <div class="chips" id="chips" aria-label="Example accounts">
+        <button type="button" data-user="torvalds">torvalds</button>
+        <button type="button" data-user="octocat">octocat</button>
+        <button type="button" data-user="sindresorhus">sindresorhus</button>
+        <button type="button" data-user="vercel">vercel</button>
+        <button type="button" data-user="github">github</button>
+      </div>
+    </div>
+
+    <section class="log" id="log" aria-label="Request log">
+      <div class="log-bar">
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>request.log</span>
+        <span class="log-bar-right" id="logSummary"></span>
+      </div>
+      <div class="log-lines" id="logLines"></div>
+    </section>
+
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+    <div class="notice-wrap" id="notice" hidden></div>
+    <section class="result" id="result" hidden></section>
+
+    <section class="protocol" id="protocol">
+      <header class="card-head">
+        <span class="card-kicker"><i>//</i> benchmark protocol</span>
+        <span class="card-rule"></span>
+        <span class="card-idx">how it works</span>
+      </header>
+      <p class="protocol-lede">Each factor gives 0 to 100 points. The score is the weighted sum of the factors. The grade follows the score.</p>
+      <div class="protocol-grid">
+        <div class="proto"><span class="proto-w">20</span><div><b>Followers</b><span>Log scale. 50,000 followers = 100 points.</span></div></div>
+        <div class="proto"><span class="proto-w">25</span><div><b>Total stars</b><span>Log scale. 250,000 stars = 100 points.</span></div></div>
+        <div class="proto"><span class="proto-w">20</span><div><b>Contributions, last year</b><span>Log scale. 2,500 contributions = 100 points. Users only.</span></div></div>
+        <div class="proto"><span class="proto-w">15</span><div><b>Active days, last year</b><span>Linear. 200 active days = 100 points. Users only.</span></div></div>
+        <div class="proto"><span class="proto-w">10</span><div><b>Public repos</b><span>Log scale. 300 repos = 100 points.</span></div></div>
+        <div class="proto"><span class="proto-w">10</span><div><b>Language range</b><span>Linear. 6 languages = 100 points.</span></div></div>
+      </div>
+      <p class="protocol-note">Organizations do not have a contribution chart. The site then skips <em>contributions</em> and <em>active days</em>, and re-balances the other four factors to 100 points. Stars, forks, and languages use the first 400 public repos. The grade is for fun. It is not an official GitHub score.</p>
+      <div class="grade-scale" aria-label="Grade scale">
+        <span><b>A+</b>90+</span>
+        <span><b>A</b>82+</span>
+        <span><b>A-</b>74+</span>
+        <span><b>B+</b>66+</span>
+        <span><b>B</b>58+</span>
+        <span><b>B-</b>50+</span>
+        <span><b>C+</b>42+</span>
+        <span><b>C</b>34+</span>
+        <span><b>C-</b>25+</span>
+        <span><b>D</b>15+</span>
+        <span><b>F</b>&lt;15</span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <p><span class="brand-mini">gh<span class="accent">//</span>stat</span> · data: GitHub REST API (live, no key) + github-contributions-api.jogruber.de (chart, up to 1 hour behind)</p>
+      <p>GitHub allows 60 requests per hour for each IP without a key. The counter in the top bar shows what is left and when it resets. © <span id="year">2026</span> gh//stat.</p>
+      <p class="footer-api">Public API: <code>GET https://ghstat.freebuff.site/api/score/{login}</code> returns the score and grade for a GitHub login. It uses only the official GitHub REST API, so it skips contributions. Results cache for 5 minutes. <a href="/api/docs">API docs for developers</a>.</p>
+    </div>
+  </footer>
+
+  <div class="tip" id="heatTip" role="tooltip" aria-hidden="true"></div>
+  <noscript><div class="noscript">This tool needs JavaScript to call the GitHub API.</div></noscript>
+
+  <script src="score.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

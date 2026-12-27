@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API docs — gh//stat</title>
+  <meta name="description" content="Developer docs for the gh//stat public API: get the benchmark score and grade for any GitHub user or organization. GET /api/score/{login}. No API key.">
+  <meta name="theme-color" content="#060a09">
+  <link rel="canonical" href="https://ghstat.freebuff.site/api/docs">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="gh//stat">
+  <meta property="og:url" content="https://ghstat.freebuff.site/api/docs">
+  <meta property="og:title" content="gh//stat API docs">
+  <meta property="og:description" content="Get the benchmark score and grade for any GitHub login. One GET request. No API key.">
+  <meta property="og:image" content="https://ghstat.freebuff.site/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="gh//stat API docs">
+  <meta name="twitter:description" content="Get the benchmark score and grade for any GitHub login. One GET request. No API key.">
+  <meta name="twitter:image" content="https://ghstat.freebuff.site/og-image.png">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23060a09'/%3E%3Ctext x='32' y='45' font-family='monospace' font-size='40' font-weight='700' text-anchor='middle' fill='%233dffa2'%3E%3E_%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .docs { padding: 34px 0 10px; }
+    .docs-nav { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 26px; color: var(--dim); font-size: .74rem; }
+    .docs-nav a { color: var(--muted); text-decoration: none; border-bottom: 1px dotted var(--line-strong); }
+    .docs-nav a:hover { color: var(--green); border-bottom-color: var(--green); }
+    .docs h1 { font-size: clamp(1.7rem, 4.4vw, 2.8rem); margin-bottom: 14px; }
+    .docs h2 {
+      margin: 40px 0 12px;
+      padding-top: 22px;
+      border-top: 1px solid var(--line);
+      font-size: 1.12rem;
+      font-weight: 800;
+      letter-spacing: -.01em;
+    }
+    .docs h3 { margin: 24px 0 8px; font-size: .88rem; font-weight: 700; color: var(--text); }
+    .docs p, .docs li { color: var(--muted); font-size: .84rem; line-height: 1.75; }
+    .docs p { margin: 0 0 10px; max-width: 82ch; }
+    .docs ul { margin: 0 0 10px; padding-left: 20px; max-width: 82ch; }
+    .docs li { margin-bottom: 4px; }
+    .docs strong { color: var(--text); font-weight: 700; }
+    .docs code {
+      padding: 1px 5px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--bg-soft);
+      color: var(--green);
+      font-size: .78rem;
+      overflow-wrap: anywhere;
+    }
+    .endpoint {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 8px 12px;
+      margin: 0 0 12px;
+      padding: 12px 16px;
+      border: 1px solid var(--line-strong);
+      border-left: 3px solid var(--green);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, var(--panel-2), var(--panel));
+      font-size: .86rem;
+      overflow-wrap: anywhere;
+    }
+    .method {
+      flex: none;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(61, 255, 162, .12);
+      color: var(--green);
+      font-size: .68rem;
+      font-weight: 800;
+      letter-spacing: .1em;
+    }
+    .endpoint code { border: 0; background: transparent; padding: 0; font-size: .86rem; color: var(--text); }
+    .endpoint .ep-note { color: var(--dim); font-size: .72rem; }
+    .docs pre {
+      margin: 0 0 14px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #07100d;
+      color: var(--text);
+      font-size: .76rem;
+      line-height: 1.7;
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+    .docs pre code { padding: 0; border: 0; background: transparent; color: inherit; font-size: inherit; overflow-wrap: normal; }
+    .docs pre .c { color: var(--dim); }
+    .docs pre .k { color: var(--cyan); }
+    .docs pre .s { color: var(--green); }
+    .docs pre .n { color: var(--amber); }
+    .table-wrap { margin: 0 0 14px; border: 1px solid var(--line); border-radius: var(--radius); background: rgba(10, 18, 15, .7); overflow-x: auto; scrollbar-width: thin; }
+    .docs table { width: 100%; border-collapse: collapse; font-size: .78rem; }
+    .docs th, .docs td { padding: 9px 13px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+    .docs tr:last-child td { border-bottom: 0; }
+    .docs th { color: var(--dim); font-size: .64rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
+    .docs td { color: var(--muted); line-height: 1.65; }
+    .docs td:first-child { color: var(--text); white-space: nowrap; }
+    .docs td code { white-space: nowrap; overflow-wrap: normal; }
+    .docs .note {
+      margin: 0 0 14px;
+      padding: 12px 16px;
+      border: 1px solid rgba(255, 200, 87, .3);
+      border-left: 3px solid var(--amber);
+      border-radius: var(--radius);
+      background: rgba(255, 200, 87, .06);
+      color: var(--muted);
+      font-size: .8rem;
+      line-height: 1.7;
+    }
+    .docs .docs-foot { margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--line); }
+    .docs .docs-foot p { font-size: .76rem; color: var(--dim); }
+    .docs a { color: var(--cyan); overflow-wrap: anywhere; }
+    @media (max-width: 640px) {
+      .docs td { white-space: normal; }
+      .docs td:first-child { white-space: normal; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="gh stat — home"><span class="brand-mark">&gt;_</span> gh<span class="accent">//</span>stat</a>
+    <div class="topbar-meta"><span class="pulse" aria-hidden="true"></span> api docs · v1 · no key</div>
+    <a class="btn-ghost" href="/">open the site</a>
+  </header>
+
+  <main id="main" class="docs">
+    <p class="kicker">// developer docs</p>
+    <h1>gh<span class="accent">//</span>stat API</h1>
+    <p class="lede">Get the benchmark score and grade for any GitHub user or organization. One GET request. No API key. No sign-in. The data comes from the official GitHub REST API.</p>
+
+    <nav class="docs-nav" aria-label="On this page">
+      <a href="#quick-start">Quick start</a>
+      <a href="#endpoints">Endpoints</a>
+      <a href="#response">Response</a>
+      <a href="#scoring">Scoring</a>
+      <a href="#headers">Headers</a>
+      <a href="#errors">Errors</a>
+      <a href="#limits">Rate limits</a>
+      <a href="#examples">Examples</a>
+      <a href="#terms">Terms</a>
+    </nav>
+
+    <h2 id="quick-start">Quick start</h2>
+    <p>Send a GET request to the score endpoint. Replace <code>{login}</code> with a GitHub username or organization name.</p>
+    <pre><code><span class="c"># run this in a terminal</span>
+curl https://ghstat.freebuff.site/api/score/torvalds</code></pre>
+    <p>The API returns JSON. It is safe to call from a browser: all responses allow any origin (CORS <code>*</code>).</p>
+
+    <h2 id="endpoints">Endpoints</h2>
+    <p>Base URL: <code>https://ghstat.freebuff.site</code></p>
+
+    <h3>Score a user or organization</h3>
+    <div class="endpoint"><span class="method">GET</span><code>/api/score/{login}</code><span class="ep-note">returns the score and grade</span></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Parameter</th><th>Where</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><code>login</code></td><td>Path</td><td>GitHub username or organization name. Letters, numbers, and hyphens. 1 to 39 characters. Not case sensitive: <code>Torvalds</code> and <code>torvalds</code> return the same result.</td></tr>
+          <tr><td><code>login</code></td><td>Query</td><td>You can also use <code>/api/score?login=torvalds</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Methods: <code>GET</code> and <code>HEAD</code> (headers only). <code>OPTIONS</code> returns 204 for CORS preflight. Other methods return 405.</p>
+
+    <h3>API index</h3>
+    <div class="endpoint"><span class="method">GET</span><code>/api</code><span class="ep-note">returns a short JSON description of the API</span></div>
+
+    <h2 id="response">Response</h2>
+    <p>Status 200 with <code>Content-Type: application/json; charset=utf-8</code>.</p>
+    <pre><code>{
+  <span class="k">"login"</span>: <span class="s">"torvalds"</span>,
+  <span class="k">"type"</span>: <span class="s">"User"</span>,
+  <span class="k">"score"</span>: <span class="n">81.5</span>,
+  <span class="k">"grade"</span>: <span class="s">"A-"</span>,
+  <span class="k">"title"</span>: <span class="s">"SENIOR CONTRIBUTOR"</span>,
+  <span class="k">"factors"</span>: [
+    { <span class="k">"key"</span>: <span class="s">"followers"</span>, <span class="k">"points"</span>: <span class="n">100</span>, <span class="k">"weight"</span>: <span class="n">30.8</span> },
+    { <span class="k">"key"</span>: <span class="s">"stars"</span>, <span class="k">"points"</span>: <span class="n">100</span>, <span class="k">"weight"</span>: <span class="n">38.5</span> },
+    { <span class="k">"key"</span>: <span class="s">"repos"</span>, <span class="k">"points"</span>: <span class="n">46.2</span>, <span class="k">"weight"</span>: <span class="n">15.4</span> },
+    { <span class="k">"key"</span>: <span class="s">"languages"</span>, <span class="k">"points"</span>: <span class="n">33.3</span>, <span class="k">"weight"</span>: <span class="n">15.4</span> }
+  ],
+  <span class="k">"repos"</span>: { <span class="k">"analyzed"</span>: <span class="n">13</span>, <span class="k">"truncated"</span>: <span class="n">false</span>, <span class="k">"stars"</span>: <span class="n">271933</span>, <span class="k">"languages"</span>: <span class="n">2</span> },
+  <span class="k">"source"</span>: <span class="s">"GitHub REST API"</span>,
+  <span class="k">"note"</span>: <span class="s">"Score uses followers, stars, public repos, and languages from the official GitHub REST API. Contributions are not included, so the score can differ from the score on the ghstat website."</span>
+}</code></pre>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>login</code></td><td>string</td><td>The GitHub login, with GitHub's own capitalisation.</td></tr>
+          <tr><td><code>type</code></td><td>string</td><td><code>User</code> or <code>Organization</code>.</td></tr>
+          <tr><td><code>score</code></td><td>number</td><td>Benchmark score from 0 to 100, rounded to one decimal.</td></tr>
+          <tr><td><code>grade</code></td><td>string</td><td>Letter grade from <code>A+</code> to <code>F</code>. See <a href="#scoring">Scoring</a>.</td></tr>
+          <tr><td><code>title</code></td><td>string</td><td>A short label for the grade.</td></tr>
+          <tr><td><code>factors</code></td><td>array</td><td>Each factor used in the score. <code>key</code> is the factor name, <code>points</code> is 0 to 100, and <code>weight</code> is its share of the score in percent.</td></tr>
+          <tr><td><code>repos.analyzed</code></td><td>number</td><td>How many public repos were read. The API reads at most 400 (4 pages of 100).</td></tr>
+          <tr><td><code>repos.truncated</code></td><td>boolean</td><td><code>true</code> if the account has more than 400 repos, or if the GitHub quota ran out while reading repos. The score then uses the repos read so far.</td></tr>
+          <tr><td><code>repos.stars</code></td><td>number</td><td>Total stars on the repos read.</td></tr>
+          <tr><td><code>repos.languages</code></td><td>number</td><td>Number of different languages on the repos read.</td></tr>
+          <tr><td><code>source</code></td><td>string</td><td>Always <code>GitHub REST API</code>.</td></tr>
+          <tr><td><code>note</code></td><td>string</td><td>A short note about what the score includes.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="scoring">Scoring</h2>
+    <p>The API uses the same benchmark as the <a href="/#protocol">gh//stat website</a>, with one difference: the API does not use the contribution chart. So the API skips <em>contributions</em> and <em>active days</em>, and it shares the score across the other four factors. For organizations, the API score matches the website score.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Factor</th><th>Weight in API score</th><th>How points are made</th></tr></thead>
+        <tbody>
+          <tr><td><code>followers</code></td><td>30.8%</td><td>Log scale. 50,000 followers = 100 points.</td></tr>
+          <tr><td><code>stars</code></td><td>38.5%</td><td>Log scale. 250,000 stars = 100 points.</td></tr>
+          <tr><td><code>repos</code></td><td>15.4%</td><td>Log scale. 300 public repos = 100 points.</td></tr>
+          <tr><td><code>languages</code></td><td>15.4%</td><td>Linear. 6 languages = 100 points.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Stars and languages count the first 400 public repos owned by the account. Forks are left out when the account has own repos. Weights are rounded to one decimal in <code>factors</code>, so they can add up to 100.1.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Grade</th><th>Score</th><th>Grade</th><th>Score</th></tr></thead>
+        <tbody>
+          <tr><td><code>A+</code></td><td>90 and up</td><td><code>B</code></td><td>58 and up</td></tr>
+          <tr><td><code>A</code></td><td>82 and up</td><td><code>B-</code></td><td>50 and up</td></tr>
+          <tr><td><code>A-</code></td><td>74 and up</td><td><code>C+</code></td><td>42 and up</td></tr>
+          <tr><td><code>B+</code></td><td>66 and up</td><td><code>C</code></td><td>34 and up</td></tr>
+          <tr><td><code>C-</code></td><td>25 and up</td><td><code>D</code></td><td>15 and up</td></tr>
+          <tr><td><code>F</code></td><td>below 15</td><td></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="headers">Response headers</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Header</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>X-Ghstat-Cache</code></td><td><code>HIT</code> if the result came from the 5-minute cache. <code>MISS</code> if the API asked GitHub now.</td></tr>
+          <tr><td><code>Cache-Control</code></td><td>Seconds the result stays cached. <code>public, max-age=300</code> for a new 200 result. <code>no-store</code> for errors, except 404.</td></tr>
+          <tr><td><code>X-GitHub-RateLimit-Limit</code></td><td>GitHub requests allowed per hour for ghstat's server (60 without a token, 5,000 with a token).</td></tr>
+          <tr><td><code>X-GitHub-RateLimit-Remaining</code></td><td>GitHub requests left for ghstat's server this hour.</td></tr>
+          <tr><td><code>X-GitHub-RateLimit-Reset</code></td><td>Unix time in seconds when the GitHub quota resets.</td></tr>
+          <tr><td><code>Retry-After</code></td><td>Seconds to wait. Sent with 429.</td></tr>
+          <tr><td><code>Access-Control-Allow-Origin</code></td><td>Always <code>*</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Cache hits do not have the <code>X-GitHub-RateLimit-*</code> headers, because they do not call GitHub.</p>
+
+    <h2 id="errors">Errors</h2>
+    <p>Error responses have the shape <code>{"error":{"code":"...","message":"...","...":...}}</code>.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Status</th><th>code</th><th>When</th><th>What to do</th></tr></thead>
+        <tbody>
+          <tr><td>400</td><td><code>invalid_login</code></td><td>The login is empty or has characters GitHub does not allow.</td><td>Fix the login. Use letters, numbers, and hyphens only.</td></tr>
+          <tr><td>404</td><td><code>not_found</code></td><td>GitHub has no user or organization with that login. Cached for 5 minutes.</td><td>Check the spelling.</td></tr>
+          <tr><td>405</td><td><code>method_not_allowed</code></td><td>The method is not GET, HEAD, or OPTIONS.</td><td>Use GET.</td></tr>
+          <tr><td>429</td><td><code>rate_limited</code></td><td>Either this IP sent more than 10 API requests in one minute, or the GitHub quota for ghstat's server is used up. The message tells you which one.</td><td>Wait for the time in <code>Retry-After</code>, then try again. Read the body fields <code>retryAfterSeconds</code>, <code>limit</code>, <code>remaining</code>, and <code>reset</code> (ISO time, GitHub limit only).</td></tr>
+          <tr><td>500</td><td><code>server_error</code></td><td>An unexpected error in the API.</td><td>Try again in a moment.</td></tr>
+          <tr><td>502</td><td><code>github_auth</code></td><td>GitHub refused ghstat's server token.</td><td>This is a server problem. Try again later.</td></tr>
+          <tr><td>502</td><td><code>github_error</code></td><td>GitHub sent an error or an unexpected answer.</td><td>Try again in a moment.</td></tr>
+          <tr><td>502</td><td><code>github_unreachable</code></td><td>The API could not reach GitHub.</td><td>Try again in a moment.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <pre><code>{
+  <span class="k">"error"</span>: {
+    <span class="k">"code"</span>: <span class="s">"rate_limited"</span>,
+    <span class="k">"message"</span>: <span class="s">"GitHub is limiting requests from ghstat now. Wait for the retry time, then try again."</span>,
+    <span class="k">"retryAfterSeconds"</span>: <span class="n">42</span>,
+    <span class="k">"limit"</span>: <span class="n">5000</span>,
+    <span class="k">"remaining"</span>: <span class="n">0</span>,
+    <span class="k">"reset"</span>: <span class="s">"2026-12-27T15:30:00.000Z"</span>
+  }
+}</code></pre>
+
+    <h2 id="limits">Rate limits</h2>
+    <ul>
+      <li><strong>Per IP:</strong> up to 10 API requests per minute, and up to 120 site page requests per minute. These are best-effort limits per server instance. Over the limit you get 429 with <code>Retry-After</code>.</li>
+      <li><strong>Cache:</strong> each result is cached for 5 minutes. A repeat call in that time returns <code>X-Ghstat-Cache: HIT</code> and does not use GitHub's quota.</li>
+      <li><strong>GitHub (ghstat's server):</strong> GitHub allows 60 requests per hour per IP without a key, or 5,000 per hour with a server token. One new score lookup uses 1 to 5 GitHub requests: one for the profile and one for each page of up to 100 repos (4 pages at most).</li>
+      <li><strong>When GitHub says stop:</strong> the API stops at <code>x-ratelimit-remaining: 0</code> and returns 429 with <code>Retry-After</code>. If the quota runs out between repo pages, you still get 200 with partial data and <code>repos.truncated: true</code>.</li>
+      <li><strong>Good to do:</strong> cache results on your side, do not call in a tight loop, and respect <code>Retry-After</code>. The API is small and free, and it shares one GitHub quota for everyone.</li>
+    </ul>
+    <div class="note">GitHub can also apply a secondary limit. When that happens, the API asks you to wait at least 60 seconds. Do not retry sooner.</div>
+
+    <h2 id="examples">Examples</h2>
+    <h3>curl</h3>
+    <pre><code><span class="c"># score for a user</span>
+curl -s https://ghstat.freebuff.site/api/score/torvalds
+
+<span class="c"># score for an organization</span>
+curl -s https://ghstat.freebuff.site/api/score/vercel
+
+<span class="c"># see the cache and GitHub quota headers</span>
+curl -sD - -o /dev/null https://ghstat.freebuff.site/api/score/torvalds</code></pre>
+
+    <h3>JavaScript (browser or Node 18+)</h3>
+    <pre><code><span class="k">const</span> res = <span class="k">await</span> fetch(<span class="s">'https://ghstat.freebuff.site/api/score/torvalds'</span>);
+<span class="k">if</span> (res.status === 429) {
+  <span class="k">const</span> wait = Number(res.headers.get(<span class="s">'Retry-After'</span>)) || 60;
+  console.log(<span class="s">`Rate limited. Try again in ${wait}s.`</span>);
+} <span class="k">else if</span> (!res.ok) {
+  <span class="k">const</span> { error } = <span class="k">await</span> res.json();
+  console.log(error.code, error.message);
+} <span class="k">else</span> {
+  <span class="k">const</span> data = <span class="k">await</span> res.json();
+  console.log(<span class="s">`${data.login}: ${data.score} (${data.grade})`</span>);
+}</code></pre>
+
+    <h3>Python 3</h3>
+    <pre><code><span class="k">import</span> requests
+
+r = requests.get(<span class="s">"https://ghstat.freebuff.site/api/score/torvalds"</span>, timeout=20)
+<span class="k">if</span> r.status_code == 200:
+    data = r.json()
+    print(data[<span class="s">"login"</span>], data[<span class="s">"score"</span>], data[<span class="s">"grade"</span>])
+<span class="k">elif</span> r.status_code == 429:
+    print(<span class="s">"Rate limited. Wait"</span>, r.headers.get(<span class="s">"Retry-After"</span>, <span class="s">"60"</span>), <span class="s">"seconds."</span>)
+<span class="k">else</span>:
+    print(r.status_code, r.json())</code></pre>
+
+    <h2 id="terms">Terms and data</h2>
+    <ul>
+      <li>The API uses only the official GitHub REST API. It sends <code>Accept: application/vnd.github+json</code>, <code>X-GitHub-Api-Version: 2022-11-28</code>, and a <code>User-Agent</code>. It calls GitHub one request at a time and stops at the GitHub rate limit.</li>
+      <li>It does not scrape GitHub pages and does not use the contribution chart service.</li>
+      <li>Data belongs to GitHub and its users. If you use it, follow the <a href="https://docs.github.com/en/site-policy/github-terms/github-acceptable-use-policies">GitHub Acceptable Use Policies</a> and the <a href="https://docs.github.com/en/rest">GitHub REST API terms</a>.</li>
+      <li>gh//stat is a small hobby tool. It is not affiliated with GitHub. The grade is for fun, not an official GitHub score.</li>
+      <li>The API is free and has no key. The service can change or stop at any time, and there is no uptime promise.</li>
+    </ul>
+
+    <div class="docs-foot">
+      <p>gh<span class="accent">//</span>stat · <a href="/">site</a> · <a href="/sitemap.xml">sitemap</a> · data: GitHub REST API</p>
+    </div>
+  </main>
+</body>
+</html>
